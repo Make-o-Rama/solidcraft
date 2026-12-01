@@ -18,6 +18,9 @@
 mod chain;
 mod flat;
 mod strip;
+mod wrap;
+
+pub use wrap::{Wrapped, wrap_emboss};
 
 use crate::assemble::{AFace, AUse, Assembly};
 use crate::body::Body;

@@ -17,6 +17,9 @@ Raise sketch text or a logo out of a face, or sink it in: an engraved part numbe
 | Offset X | Moves the profiles along the sketch's X before they go on the face. The sketch itself stays as it is. Empty means no move. On a cylinder it slides them around the wall when the sketch's X runs around it. | 0.5 in to nudge a part number away from a hole. |
 | Offset Y | The same along the sketch's Y. On a cylinder it slides them along the axis when the sketch's Y runs along it. | -0.25 in to drop a label lower on the face. |
 | Angle | Turns the profiles counter-clockwise, as you look at the sketch, about the middle of the box around them. The offsets keep to the sketch's X and Y. Empty means no turn. | 90 deg to run a label up the face instead of across it. |
+| Wrap Round Wall | Lays the profiles on the picked cylinder wall the way a printed sticker goes on: every length stays the same on the wall. They can run all the way round, past the wall's seams and over every face the wall is made of, such as a revolved wall split along its height. Pick the wall as the Target Face; the sketch must touch it. | A label or stripes all the way round a can or a bottle. |
+| Wrap Width | With Wrap Round Wall: the width in the sketch that goes exactly once round. The profiles are scaled evenly, so letters keep their shape, about the line the sketch touches the wall along, at the height of the sketch's origin. Empty means as drawn. | 208.29 mm for artwork drawn as a wrap-around label for a can of 66.3 mm diameter. |
+| Fill Pockets | With Wrap Round Wall and Deboss: also makes a new body, named in Inlay Body, that fills the pockets exactly and lies flush with the wall. | One colour of a multi-colour print: the can keeps its pockets and each inlay is printed in its own colour. |
 
 #### Try it: engrave a part number
 
@@ -25,7 +28,19 @@ Raise sketch text or a logo out of a face, or sink it in: an engraved part numbe
 3. Click Emboss. Click Profiles and pick the letters. Each letter shape counts as its own profile, so Profiles shows several selected.
 4. Set Type to Deboss and Depth to 0.010 in. Click OK. The part number is engraved 0.010 in deep into the top face.
 
+#### Try it: a wrap-around label in colours
+
+1. Make a cylinder 66 mm across and 90 mm tall. Make a plane offset from the XZ plane by its radius, 33 mm, so it touches the wall.
+2. Start a sketch on that plane and import a drawing of the label with Insert SVG.
+3. Click Emboss. Pick the drawing's profiles, then pick the cylinder's wall as Target Face.
+4. Set Type to Deboss and Depth to 1 mm. Turn on Wrap Round Wall, and Fill Pockets with an Inlay Body name such as Label. Click OK.
+5. The drawing is sunk 1 mm into the wall all the way round, and the body Label fills it again exactly. Give Label its own appearance; for more colours, repeat with one sketch per colour, the colour drawn on top first.
+
 #### Tips and common mistakes
+
+- **Do** emboss the colour drawn on top first when the layers of a drawing lie over each other: a later layer only takes material the earlier ones left.
+- **Don't** draw one profile wider than once round the wall: it is refused. Draw a ring right round the wall as two halves.
+- **Don't** wrap round a bore yet: Wrap Round Wall takes an outside wall.
 
 - **Do** use Deboss for markings on a machined part. Engraving takes one pass with an engraving tool; raised lettering means milling away everything around it.
 - **Do** keep engraving shallow: 0.005 in to 0.010 in reads clearly and doesn't take a small engraving tool too deep.

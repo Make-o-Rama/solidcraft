@@ -405,6 +405,20 @@ pub struct EmbossParams {
     /// The offsets are not turned with them. Default: none.
     #[serde(default)]
     pub angle: Option<AngleExpr>,
+    /// Wrap the profiles round the cylindrical wall `face` is on as a sticker: each length along
+    /// the wall keeps its length, round the whole wall and over every face it is stored as. The
+    /// sketch must touch the wall. Default: false.
+    #[serde(default)]
+    pub wrap: Option<bool>,
+    /// With `wrap`, the sketch width that goes once round the wall: the profiles are scaled
+    /// evenly about the line the sketch touches the wall along, at the height of the sketch's
+    /// origin. Default: no scale.
+    #[serde(default)]
+    pub wrap_width: Option<LengthExpr>,
+    /// With `wrap` and mode deboss, the name of a new body that fills the pockets exactly,
+    /// flush with the wall. Default: no inlay.
+    #[serde(default)]
+    pub fill: Option<String>,
     #[serde(flatten, deserialize_with = "feature_common")]
     pub common: FeatureCommon,
 }

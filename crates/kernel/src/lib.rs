@@ -362,6 +362,7 @@ pub use emboss::emboss_cylinder_at;
 pub use emboss::emboss_project_face;
 pub use emboss::has_cylinder_emboss_wall;
 pub use emboss::infer_cylinder_emboss;
+pub use emboss::{Wrapped, wrap_emboss};
 pub use eval_geometry::BoundaryEdge;
 pub use eval_geometry::CurveGeometry;
 pub use eval_geometry::FaceGeometry;

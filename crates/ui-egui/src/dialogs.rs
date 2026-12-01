@@ -253,12 +253,18 @@ crate::dialog_descriptor::dialog_descriptors! {
         // The offsets and the angle place the profiles on the face without editing the sketch
         // (#20386); each is left out of the command while its field is empty.
         Emboss("solid.emboss", "EMBOSS", [("Profiles", PROFILES, true), ("Target Face", FACES, false)],
-            FeatureKind::Emboss { depth, deboss, offset_x, offset_y, angle, .. }) {
+            FeatureKind::Emboss { depth, deboss, offset_x, offset_y, angle, wrap, wrap_width, fill, .. }) {
             depth: String = "1 mm".into() => shown_expr(depth, ValueKind::Length),
             deboss: bool = false => *deboss,
             offset_x: String = String::new() => offset_x.as_deref().map(|e| shown_expr(e, ValueKind::Length)).unwrap_or_default(),
             offset_y: String = String::new() => offset_y.as_deref().map(|e| shown_expr(e, ValueKind::Length)).unwrap_or_default(),
             angle: String = String::new() => angle.as_deref().map(|e| shown_expr(e, ValueKind::Angle)).unwrap_or_default(),
+            // Wrapped round the picked wall as a sticker; the width that goes once round; the
+            // inlay that fills a deboss's pockets, by its body's name.
+            wrap: bool = false => *wrap,
+            wrap_width: String = String::new() => wrap_width.as_deref().map(|e| shown_expr(e, ValueKind::Length)).unwrap_or_default(),
+            fill: bool = false => fill.is_some(),
+            fill_name: String = "Inlay".into() => fill.as_ref().map(|n| n.0.clone()).unwrap_or_else(|| "Inlay".into()),
         } => json!({"depth": depth, "mode": if *deboss { "deboss" } else { "emboss" }});
         ; custom {
             /// Pick a plane or planar face; the sketch starts on it at once.
@@ -8497,7 +8503,7 @@ fn dialog_commands(app: &SolveApp, d: &Dialog) -> Result<Vec<(String, Value)>, S
             put(&mut p, &[("depth", depth)]);
             (if *web { "solid.web" } else { "solid.rib" }, p)
         }
-        Kind::Emboss { offset_x, offset_y, angle, .. } => {
+        Kind::Emboss { offset_x, offset_y, angle, deboss, wrap, wrap_width, fill, fill_name, .. } => {
             need(0, "profiles")?;
             let (sketch, idx) = profiles();
             let mut p = json!({"sketch": sketch, "profiles": idx});
@@ -8506,6 +8512,20 @@ fn dialog_commands(app: &SolveApp, d: &Dialog) -> Result<Vec<(String, Value)>, S
                 p["targets"] = json!([body]);
             }
             put(&mut p, &[("offset_x", offset_x), ("offset_y", offset_y), ("angle", angle)]);
+            if *wrap {
+                if sels(d, 1).is_empty() {
+                    return Err("pick the cylindrical wall to wrap round as the Target Face".into());
+                }
+                p["wrap"] = json!(true);
+                put(&mut p, &[("wrap_width", wrap_width)]);
+                if *deboss && *fill {
+                    let name = fill_name.trim();
+                    if name.is_empty() {
+                        return Err("name the inlay body".into());
+                    }
+                    p["fill"] = json!(name);
+                }
+            }
             ("solid.emboss", p)
         }
         Kind::ReplaceFace => {

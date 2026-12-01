@@ -11,7 +11,7 @@ use solidcraft_geom::{Aabb3, ArcMap, Ring};
 
 pub(super) fn eval(doc: &Document, vals: &BTreeMap<String, Value>, f: &Feature, st: &mut ModelState, warning: &mut Option<String>) -> Result<()> {
     match &f.kind {
-        FeatureKind::Emboss { sketch, profiles, depth, deboss, targets, face, offset_x, offset_y, angle } => {
+        FeatureKind::Emboss { sketch, profiles, depth, deboss, targets, face, offset_x, offset_y, angle, wrap, wrap_width, fill } => {
             let ss = st.sketch(sketch.0).ok_or_else(|| DocError::Unknown(format!("sketch {sketch}")))?;
             // The profiles are placed before anything is built from them (#20386), so the wrap, the
             // projection and the plain emboss all get the offsets and the angle the same way.
@@ -53,6 +53,21 @@ pub(super) fn eval(doc: &Document, vals: &BTreeMap<String, Value>, f: &Feature, 
                     crate::name_lookup::locate_face(&scoped, name, at).ok_or_else(|| DocError::reselect(name.as_str()))?
                 };
                 let signed = if *deboss { -d } else { d };
+                if *wrap {
+                    let width = wrap_width.as_deref().map(|e| val(vals, e, Kind::Length)).transpose()?;
+                    let wrapped = kernel::wrap_emboss(&mb.body, hit.face, &plane, &regions, signed, width, *deboss && fill.is_some())?;
+                    if let Some(slot) = st.bodies.get_mut(i) {
+                        *slot = ModelBody::new(mb.name.clone(), wrapped.body, mb.feature);
+                    }
+                    if let (Some(name), Some(inlay)) = (fill, wrapped.fill) {
+                        if st.body(&name.0).is_some() {
+                            return Err(DocError::Invalid(format!("the inlay body `{name}` would take the name of a body there is")));
+                        }
+                        // The inlay lies where the body is: in the body's own placement.
+                        st.bodies.push(ModelBody::new(name.0.clone(), inlay, f.id));
+                    }
+                    return Ok(());
+                }
                 // A sketch tangent to a cylinder wall, outside or a bore, takes the wrap (whose
                 // refusals stand): a complete wall, or any other wall face bounded by two arcs and
                 // two lines (#12029); a sketch off the wall and every other face are projected.

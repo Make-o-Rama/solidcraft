@@ -1,0 +1,18 @@
+{
+  "en": {
+    "Fill Pockets": "Fill Pockets",
+    "Inlay Body": "Inlay Body",
+    "Wrap Round Wall": "Wrap Round Wall",
+    "Wrap Width": "Wrap Width",
+    "as drawn": "as drawn",
+    "ui.emboss_wrap_round_note": "Pick the cylindrical wall as Target Face; the sketch must touch it. Each length keeps its length on the wall, all the way round and over every face of it. Wrap Width is the sketch width that goes once round, scaled evenly. Fill Pockets makes a new body that fills a deboss exactly."
+  },
+  "de": {
+    "Fill Pockets": "Taschen füllen",
+    "Inlay Body": "Füllkörper",
+    "Wrap Round Wall": "Um Wand wickeln",
+    "Wrap Width": "Breite für 360°",
+    "as drawn": "wie gezeichnet",
+    "ui.emboss_wrap_round_note": "Die zylindrische Wand als Zielfläche wählen; die Skizze muss sie berühren. Jede Länge bleibt auf der Wand erhalten, rundherum und über alle ihre Flächen. „Breite für 360°“ ist die Skizzenbreite, die einmal herum reicht, gleichmäßig skaliert. „Taschen füllen“ erzeugt einen neuen Körper, der die Vertiefung exakt ausfüllt."
+  }
+}

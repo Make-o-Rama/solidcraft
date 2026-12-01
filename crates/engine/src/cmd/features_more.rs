@@ -63,7 +63,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .icon("emboss")
         .contract(&EMBOSS_CONTRACT)
         .output(output_schema_for::<FeatureResult>)
-        .params("sketch, profiles?; depth; mode?: emboss|deboss; targets?; face?: world point [x,y,z] on the face to emboss: planar, a cylinder wall (on a partial outside wall, a profile running past the wall's edge carries on onto the face there when that face is a rectangle tangent to the wall; the profile must lie within the wall and those faces) or another curved face (inferred when exactly one supported tangent cylinder matches the selected profiles); a point on a ring of faces tangent to each other (a side of flats and rounds) stands for the ring: when the profiles lie on another face of it, that face is taken; offset_x?, offset_y?: length expr (a shift of the profiles along the sketch's x and y before they are laid on the face; the sketch is not changed); angle?: angle expr (a turn of the profiles, counter-clockwise in the sketch, about the middle of their bounds; the offsets are not turned with them)"),
+        .params("sketch, profiles?; depth; mode?: emboss|deboss; targets?; face?: world point [x,y,z] on the face to emboss: planar, a cylinder wall (on a partial outside wall, a profile running past the wall's edge carries on onto the face there when that face is a rectangle tangent to the wall; the profile must lie within the wall and those faces) or another curved face (inferred when exactly one supported tangent cylinder matches the selected profiles); a point on a ring of faces tangent to each other (a side of flats and rounds) stands for the ring: when the profiles lie on another face of it, that face is taken; offset_x?, offset_y?: length expr (a shift of the profiles along the sketch's x and y before they are laid on the face; the sketch is not changed); angle?: angle expr (a turn of the profiles, counter-clockwise in the sketch, about the middle of their bounds; the offsets are not turned with them); wrap?: bool (with face on a cylindrical wall the sketch touches: wrap the profiles round it as a sticker, each length kept, round the whole wall and over every face of it); wrap_width?: length expr (with wrap: the sketch width that goes once round, scaled evenly about the touch line at the sketch origin's height); fill?: body name (with wrap and deboss: a new body that fills the pockets exactly)"),
     CommandSpec::new("solid.dome", "Dome", crate::checked!("solid.dome", dome)).begins_edit()
         .at("SOLID", "CREATE")
         .icon("dome")
@@ -296,6 +296,31 @@ fn emboss(s: &mut Session, p: &Value) -> Result<Value> {
         Some("deboss") => true,
         Some(m) => return Err(bad(cmd, format!("unknown mode `{m}` (emboss or deboss)"))),
     };
+    let wrap = match p.get("wrap") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err(bad(cmd, "`wrap` must be true or false")),
+    };
+    let wrap_width = placement_expr(s, p, "wrap_width", Kind::Length)?;
+    let fill = match p.get("fill") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(name)) if !name.trim().is_empty() && name.len() <= 256 => Some(name.trim().to_owned()),
+        Some(_) => return Err(bad(cmd, "`fill` must be a body name")),
+    };
+    if (wrap_width.is_some() || fill.is_some()) && !wrap {
+        return Err(bad(cmd, "`wrap_width` and `fill` need `wrap: true`"));
+    }
+    if fill.is_some() && !deboss {
+        return Err(bad(cmd, "`fill` needs mode deboss: an inlay fills the pockets a deboss makes"));
+    }
+    if wrap && p.get("face").is_none_or(Value::is_null) {
+        return Err(bad(cmd, "`wrap` needs `face`: a point on the cylindrical wall to wrap round"));
+    }
+    if let Some(name) = &fill
+        && s.world_state()?.bodies.iter().any(|b| b.name == *name || b.definition_name() == name)
+    {
+        return Err(bad(cmd, format!("`fill`: there is already a body named `{name}`")));
+    }
     let mut targets = string_list(cmd, p, "targets")?;
     let face = if let Some(value) = p.get("face") {
         let local = vec3(value).ok_or_else(|| bad(cmd, "`face` must be a finite point [x,y,z]"))?;
@@ -356,7 +381,8 @@ fn emboss(s: &mut Session, p: &Value) -> Result<Value> {
         // Viewport picks lie on tessellated chords: certify their distance and store the point
         // on the exact surface for later replay.
         let at = solidcraft_kernel::emboss_anchor(body, index, at).map_err(|e| bad(cmd, e.to_string()))?;
-        let at = ring_face_under_text(s, sketch, &profiles, &placement, &depth, deboss, selected, index)?.unwrap_or(at);
+        // A wrap takes the wall the pick is on, whichever face of it that is.
+        let at = if wrap { at } else { ring_face_under_text(s, sketch, &profiles, &placement, &depth, deboss, selected, index)?.unwrap_or(at) };
         let face = emboss_selection(s, selected, at)?;
         check_emboss_positions(s, sketch, selected, &face)?;
         targets = vec![name.to_owned()];
@@ -382,6 +408,9 @@ fn emboss(s: &mut Session, p: &Value) -> Result<Value> {
             offset_x,
             offset_y,
             angle,
+            wrap,
+            wrap_width,
+            fill: fill.map(solidcraft_doc::BodyName),
         },
     )
 }

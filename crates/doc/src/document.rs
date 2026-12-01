@@ -2167,6 +2167,21 @@ pub enum FeatureKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[walk(angle = "Angle")]
         angle: Option<Expr>,
+        /// Wrap the profiles round the picked cylindrical wall as a sticker is: each length along
+        /// the wall keeps its length, round the whole wall and over every face it is stored as.
+        /// `false`: as before (a wrap on one wall face, or a projection).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        wrap: bool,
+        /// With `wrap`, the sketch width that goes once round the wall: the profiles are scaled
+        /// evenly (shapes kept) about the line the sketch touches the wall along, at the height of
+        /// the sketch's origin. `None`: no scale.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[walk(length = "Wrap Width")]
+        wrap_width: Option<Expr>,
+        /// With `wrap` and `deboss`, the new body the inlay that fills the pockets exactly becomes.
+        /// `None`: no inlay.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fill: Option<BodyName>,
     },
     /// A thin wall from open sketch curves: `thickness` across the sketch plane, filling from
     /// the curves toward the body (to the next face, or `depth`), or with `normal` along the

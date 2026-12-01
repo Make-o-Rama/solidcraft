@@ -692,6 +692,40 @@ fn emboss_and_deboss_on_a_face() {
 }
 
 #[test]
+fn wrapped_deboss_round_a_tube_fills_its_pockets_with_a_new_body() {
+    // A tube 20 across, 30 tall, with a square label sketched on a plane touching its wall: wrapped
+    // and sunk 1 mm, and filled again exactly by a new body that a later edit keeps.
+    let mut s = Session::default();
+    run(&mut s, "solid.cylinder", json!({"radius": 10, "height": 30, "body_name": "Tube"}));
+    run(&mut s, "sketch.create", json!({"plane": {"origin": [0, -10, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "Label"}));
+    run(&mut s, "sketch.rectangle.two_point", json!({"p0": [-4, 10], "p1": [4, 20]}));
+    run(&mut s, "sketch.finish", json!({}));
+    let before = volume(&mut s);
+    // `wrap` needs the wall, and `fill` a deboss.
+    let no_face = s.execute("solid.emboss", &json!({"sketch": "Label", "depth": 1, "mode": "deboss", "wrap": true})).unwrap_err().to_string();
+    assert!(no_face.contains("`wrap` needs `face`"), "{no_face}");
+    let raised = s
+        .execute("solid.emboss", &json!({"sketch": "Label", "depth": 1, "face": [0, -10, 15], "wrap": true, "fill": "Inlay"}))
+        .unwrap_err()
+        .to_string();
+    assert!(raised.contains("`fill` needs mode deboss"), "{raised}");
+    let unwrapped = s.execute("solid.emboss", &json!({"sketch": "Label", "depth": 1, "mode": "deboss", "fill": "Inlay"})).unwrap_err().to_string();
+    assert!(unwrapped.contains("need `wrap: true`"), "{unwrapped}");
+    run(&mut s, "solid.emboss", json!({"sketch": "Label", "depth": 1, "mode": "deboss", "face": [0, -10, 15], "wrap": true, "fill": "Inlay"}));
+    // 8 by 10 on the wall, 1 deep: its area at the pocket's mean radius, 9.5 of 10.
+    let pocket = 80.0 * 9.5 / 10.0;
+    assert!(rel(volume(&mut s), before) < 1e-6, "the inlay fills the pocket: {}", volume(&mut s));
+    let state = s.world_state().unwrap();
+    let inlay = state.bodies.iter().find(|b| b.name == "Inlay").expect("the inlay body");
+    let v = solidcraft_kernel::measure(&inlay.body).unwrap().volume;
+    assert!(rel(v, pocket) < 1e-4, "{v}");
+    // Saved and opened again, the wrap and its inlay are rebuilt the same.
+    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    assert!(rel(volume(&mut reopened), before) < 1e-6);
+    assert!(reopened.model.state().body("Inlay").is_some());
+}
+
+#[test]
 fn projected_emboss_on_a_full_revolve_changes_only_the_sketch_side() {
     use solidcore_record::Vec3;
     use solidcraft_kernel::PointClass;

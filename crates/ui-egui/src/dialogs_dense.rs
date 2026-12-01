@@ -1527,7 +1527,7 @@ fn additional_rows(app: &mut SolveApp, d: &mut Dialog, ui: &mut egui::Ui) -> boo
                 ui_kit::options(ui, "feature_options", &mut [("Flip", flip), (extend_label, extend)]);
             }
         }
-        Kind::Emboss { depth, deboss, offset_x, offset_y, angle } => {
+        Kind::Emboss { depth, deboss, offset_x, offset_y, angle, wrap, wrap_width, fill, fill_name } => {
             enter |= expr_row(ui, "Depth", depth);
             form_row(ui, "Type", |ui| {
                 let mut i = usize::from(*deboss);
@@ -1539,7 +1539,21 @@ fn additional_rows(app: &mut SolveApp, d: &mut Dialog, ui: &mut egui::Ui) -> boo
             enter |= hint_row(ui, "Offset X", offset_x, tr("none"));
             enter |= hint_row(ui, "Offset Y", offset_y, tr("none"));
             enter |= hint_row(ui, "Angle", angle, tr("none"));
-            ui.add(egui::Label::new(tr!("ui.emboss_wrap_note")).wrap());
+            // Wrapped as a sticker round the picked wall: round all of it, over every face it is
+            // stored as; a deboss can fill its pockets with a new body that fits them exactly.
+            ui_kit::options(ui, "emboss_wrap_options", &mut [("Wrap Round Wall", wrap)]);
+            if *wrap {
+                enter |= hint_row(ui, "Wrap Width", wrap_width, tr("as drawn"));
+                if *deboss {
+                    ui_kit::options(ui, "emboss_fill_options", &mut [("Fill Pockets", fill)]);
+                    if *fill {
+                        form_row(ui, "Inlay Body", |ui| enter |= field(ui, fill_name));
+                    }
+                }
+                ui.add(egui::Label::new(tr!("ui.emboss_wrap_round_note")).wrap());
+            } else {
+                ui.add(egui::Label::new(tr!("ui.emboss_wrap_note")).wrap());
+            }
         }
         Kind::Align { flip, components, axes: [ax, ay, az], angle } => {
             // Where on the picked face or edge to snap: as picked (a face turns to meet
